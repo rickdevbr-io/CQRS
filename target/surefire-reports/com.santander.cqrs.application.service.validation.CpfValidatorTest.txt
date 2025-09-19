@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.santander.cqrs.application.service.validation.CpfValidatorTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.427 s -- in com.santander.cqrs.application.service.validation.CpfValidatorTest

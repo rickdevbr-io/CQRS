@@ -1,0 +1,34 @@
+Este documento descreve os requisitos para um desafio de programação do Santander, focado em construir um aplicativo de transações e consultas usando o padrão.
+CQRS (Command Query Responsibility Segregation).
+
+Aqui está um guia para te ajudar a abordar o desafio:
+1. Entendendo os Requisitos
+O objetivo é criar uma aplicação que lida com transações financeiras e consultas. A arquitetura deve seguir o padrão CQRS.
+Requisitos Principais:
+Cadastro: A aplicação precisa permitir o cadastro de um novo usuário. O cadastro deve incluir nome completo, documento, login e senha, com validação de CPF. As informações do usuário devem ser persistidas em um banco de dados em memória (SQL). Uma autenticação única (JWT - Spring Security) deve ser gerada para o cliente poder fazer login e realizar operações.
+Operações: Um cliente deve poder fazer login usando o login e a senha validados. A aplicação deve criar um histórico de transações para depósitos e saques, com valor, data e hora. O cliente logado poderá:
+Depositar dinheiro: Deve-se considerar centavos e a transação precisa ser inserida no histórico.
+Consultar saldo: Deve ser exibido o saldo total junto com um histórico detalhado de saques e depósitos.
+Pagar contas: A transação de pagamento de contas deve ser debitada da conta caso o saldo seja suficiente. Se o saldo não for suficiente, o cliente ficará com saldo negativo e, no próximo depósito, será cobrada a parte negativa mais um juro de 1.02%.
+
+2. Abordando o Padrão CQRS
+O desafio pede especificamente a implementação do padrão CQRS. Isso significa que a arquitetura deve separar a lógica de "comando" (que altera o estado) da lógica de "consulta" (que apenas lê o estado).
+Camada de Comando (Escrita): Esta camada será responsável pelas operações que modificam os dados, como cadastro de usuário, depósito de dinheiro e pagamento de contas. As transações feitas aqui devem ser persistidas no banco de dados em memória (SQL). Cada transação de inserção deve também refletir em um cache de consulta (MongoDB/Redis).
+Camada de Consulta (Leitura): Esta camada será responsável por consultas que não modificam os dados, como a consulta de saldo total e histórico de transações. Para garantir uma consulta eficaz, seguindo o conceito CQRS, os dados para essa camada devem vir de um cache (MongoDB ou Redis).
+
+3. Estratégia de Implementação
+Siga estas etapas para construir a aplicação:
+Configuração do Projeto: Crie um projeto Spring Boot. Adicione as dependências necessárias, como Spring Security para JWT, e as bibliotecas para persistência de dados (SQL e o banco de dados de cache, como Redis ou MongoDB).
+Modelagem de Dados: Crie os modelos de dados para o usuário e para o histórico de transações. Lembre-se que o usuário deve ser persistido em um banco de dados em memória , e o histórico de transações em SQL.
+Implementação da Camada de Comando:
+Desenvolva os endpoints para cadastro de usuário, depósito e pagamento.
+Crie a lógica para validar o CPF e persistir o usuário no banco SQL.
+Para o login, implemente a autenticação JWT com Spring Security para gerar e validar o token de acesso.
+Para depósitos e pagamentos, implemente a lógica de cálculo, as regras de negócio para saldo negativo e o cálculo de juros de 1.02%.
+Após cada operação de escrita (depósito, pagamento), atualize o cache de consulta (MongoDB/Redis) para refletir as mudanças.
+
+4. Implementação da Camada de Consulta:
+Crie um endpoint para a consulta de saldo e histórico.
+Essa camada deve consultar o cache de consulta (MongoDB/Redis), garantindo uma consulta eficaz.
+Formate a resposta da consulta de acordo com o exemplo JSON fornecido, mostrando o saldo total e o histórico detalhado.
+Testes: Faça testes para garantir que todas as funcionalidades estejam operando corretamente, especialmente a lógica de saldo negativo, juros e a sincronização entre o banco de dados SQL e o cache.
