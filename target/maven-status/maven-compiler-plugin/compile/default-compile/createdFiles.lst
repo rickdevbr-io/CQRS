@@ -1,6 +1,7 @@
 com\santander\cqrs\presentation\controller\CommandController.class
 com\santander\cqrs\application\dto\query\BalanceQueryResult$TransactionHistoryItem.class
 com\santander\cqrs\domain\model\Transaction$TransactionType.class
+com\santander\cqrs\infrastructure\cache\BalanceCacheService$CacheEntry.class
 com\santander\cqrs\application\service\command\UserCommandService.class
 com\santander\cqrs\domain\model\Account.class
 com\santander\cqrs\application\dto\command\DepositCommand.class

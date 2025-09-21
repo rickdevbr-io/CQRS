@@ -27,18 +27,19 @@ def run_command(command, description):
         return False
 
 def check_java_version():
-    """Verifica se Java 21 está instalado"""
+    """Verifica se Java 23 está instalado"""
     try:
         result = subprocess.run(['java', '-version'], capture_output=True, text=True)
         output = result.stderr  # java -version escreve no stderr
-        if '21' in output or 'openjdk 21' in output:
-            print("✅ Java 21 encontrado!")
+        if '23' in output or 'openjdk 23' in output:
+            print("✅ Java 23 encontrado!")
             return True
         else:
-            print("❌ Java 21 não encontrado. Por favor, instale Java 21.")
+            print("❌ Java 23 não encontrado. Por favor, instale Java 23.")
+            print(f"Versão encontrada: {output.split()[2] if len(output.split()) > 2 else 'desconhecida'}")
             return False
     except FileNotFoundError:
-        print("❌ Java não encontrado. Por favor, instale Java 21.")
+        print("❌ Java não encontrado. Por favor, instale Java 23.")
         return False
 
 def start_redis():
@@ -88,11 +89,24 @@ def main():
     print("=" * 50)
     
     try:
-        subprocess.run(["mvn", "spring-boot:run"], check=True)
+        # Tenta usar mvn primeiro, se não funcionar usa o wrapper do Maven
+        try:
+            subprocess.run(["mvn", "spring-boot:run"], check=True)
+        except FileNotFoundError:
+            print("⚠️  Maven não encontrado no PATH, tentando usar mvnw...")
+            if os.name == 'nt':  # Windows
+                subprocess.run(["mvnw.cmd", "spring-boot:run"], check=True)
+            else:  # Linux/Mac
+                subprocess.run(["./mvnw", "spring-boot:run"], check=True)
     except KeyboardInterrupt:
         print("\n\n👋 Aplicação finalizada pelo usuário.")
     except subprocess.CalledProcessError as e:
         print(f"\n❌ Erro ao iniciar a aplicação: {e}")
+        print("💡 Tente executar manualmente: mvn spring-boot:run")
+        sys.exit(1)
+    except FileNotFoundError as e:
+        print(f"\n❌ Maven não encontrado: {e}")
+        print("💡 Instale o Maven ou execute manualmente: mvn spring-boot:run")
         sys.exit(1)
 
 if __name__ == "__main__":

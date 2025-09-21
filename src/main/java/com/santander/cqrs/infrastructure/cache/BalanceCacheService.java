@@ -1,55 +1,57 @@
 package com.santander.cqrs.infrastructure.cache;
 
 import com.santander.cqrs.application.dto.query.BalanceQueryResult;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class BalanceCacheService {
 
-    private static final String BALANCE_CACHE_KEY_PREFIX = "balance:user:";
-    private static final Duration CACHE_TTL = Duration.ofMinutes(30);
-
-    @Autowired
-    private RedisTemplate<String, String> redisTemplate;
-
-    @Autowired
-    private ObjectMapper objectMapper;
+    private static final int CACHE_TTL_MINUTES = 30;
+    
+    private final Map<Long, CacheEntry> cache = new ConcurrentHashMap<>();
 
     public void cacheBalance(Long userId, BalanceQueryResult balance) {
         try {
-            String key = BALANCE_CACHE_KEY_PREFIX + userId;
-            String value = objectMapper.writeValueAsString(balance);
-            redisTemplate.opsForValue().set(key, value, CACHE_TTL);
-        } catch (JsonProcessingException e) {
-            System.err.println("Erro ao serializar balance para cache: " + e.getMessage());
+            LocalDateTime expiration = LocalDateTime.now().plusMinutes(CACHE_TTL_MINUTES);
+            cache.put(userId, new CacheEntry(balance, expiration));
+        } catch (Exception e) {
+            System.err.println("Erro ao armazenar balance no cache: " + e.getMessage());
         }
     }
 
     public Optional<BalanceQueryResult> getCachedBalance(Long userId) {
         try {
-            String key = BALANCE_CACHE_KEY_PREFIX + userId;
-            String value = redisTemplate.opsForValue().get(key);
+            CacheEntry entry = cache.get(userId);
             
-            if (value != null) {
-                BalanceQueryResult balance = objectMapper.readValue(value, BalanceQueryResult.class);
-                return Optional.of(balance);
+            if (entry != null && entry.expiration.isAfter(LocalDateTime.now())) {
+                return Optional.of(entry.balance);
+            } else if (entry != null) {
+                // Remove entrada expirada
+                cache.remove(userId);
             }
-        } catch (JsonProcessingException e) {
-            System.err.println("Erro ao deserializar balance do cache: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("Erro ao recuperar balance do cache: " + e.getMessage());
         }
         
         return Optional.empty();
     }
 
     public void invalidateBalance(Long userId) {
-        String key = BALANCE_CACHE_KEY_PREFIX + userId;
-        redisTemplate.delete(key);
+        cache.remove(userId);
+    }
+    
+    private static class CacheEntry {
+        final BalanceQueryResult balance;
+        final LocalDateTime expiration;
+        
+        CacheEntry(BalanceQueryResult balance, LocalDateTime expiration) {
+            this.balance = balance;
+            this.expiration = expiration;
+        }
     }
 }
